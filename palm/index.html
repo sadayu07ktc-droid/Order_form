@@ -553,6 +553,22 @@
 </div>
 
 <script>
+/* 👁️ 19 ธ.ค. โหมด DEV ดูแทนลานเท (เมนู Developer · dev-drivers.html แท็บ 🏭 ลานเท) — ?asUser=<uid>&name=<ลาน>[&clear=1]
+   ดูอย่างเดียว: บล็อกทุกคำขอที่ไม่ใช่ GET · ไม่เก็บ/ไม่ส่งคิวออฟไลน์ · กดบันทึก/ปิดยอดแล้วไม่ไปไหน · clear=1 = เปิดแผงตัดลาน (ล้างลาน ปิดยอด) ให้เลย
+   ผู้ใช้ปกติ (ไม่มี ?asUser) ไม่โดนอะไรเลย · แบบเดียวกับ Order_form ?asUser= */
+const DEVV = (function(){ try{ const q=new URLSearchParams(location.search), u=q.get('asUser');
+  return (u && /^U[0-9a-f]{32}$/.test(u)) ? { uid:u, clear:q.get('clear')==='1' } : null; }catch(e){ return null; } })();
+if (DEVV) {
+  const _f = window.fetch.bind(window);
+  window.fetch = function(url, opt){
+    const m = String((opt && opt.method) || (url && url.method) || 'GET').toUpperCase();
+    if (m !== 'GET' && m !== 'HEAD') {
+      console.warn('[DEV view] บล็อกการบันทึก', String((url && url.url) || url).slice(0, 120));
+      return Promise.resolve(new Response(JSON.stringify({ status:'err', ok:false, message:'👁️ โหมด DEV ดูอย่างเดียว — ไม่บันทึก' }), { status:200, headers:{ 'Content-Type':'application/json' } }));
+    }
+    return _f(url, opt);
+  };
+}
 /* ====== ตั้งค่า: วาง URL ของ Apps Script Web App (ลงท้าย /exec) ====== */
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzsoiwDfxmeD7B1jamcZ-JVfEGBqK40dlJ4yfQK4JwQEPcF415xHUXWsQhJRUy94Zny/exec";
 /* 🆕 SSB /exec (webhook หลัก) — แจ้งแอดมิน + สร้างออเดอร์รับปาล์ม */
@@ -680,8 +696,8 @@ function toast(msg,type){const t=$("toast");t.textContent=msg;t.className="toast
   clearTimeout(tt);tt=setTimeout(()=>t.className="toast",2800);}
 
 /* ---- คิวออฟไลน์ ---- */
-function getQueue(){try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");}catch{return[];}}
-function setQueue(q){try{localStorage.setItem(QUEUE_KEY,JSON.stringify(q));}catch{}renderQueue();}
+function getQueue(){if(DEVV)return[];try{return JSON.parse(localStorage.getItem(QUEUE_KEY)||"[]");}catch{return[];}}
+function setQueue(q){if(DEVV){renderQueue();return;}try{localStorage.setItem(QUEUE_KEY,JSON.stringify(q));}catch{}renderQueue();}
 function renderQueue(){const q=getQueue();$("queueCount").textContent=q.length;
   $("offlinePill").classList.toggle("show",q.length>0);}
 
@@ -699,6 +715,7 @@ async function apiGet(params){
   return await res.json();
 }
 async function flushQueue(){
+  if(DEVV)return;   // 👁️ DEV ดูอย่างเดียว: ไม่ส่งคิวของเครื่องนี้
   let q=getQueue(); if(!q.length||!apiReady())return;
   const remain=[];
   for(const it of q){try{await post(it);}catch{remain.push(it);}}
@@ -948,6 +965,7 @@ function _fireRampDaily(closing, payload){
 let saving=false;
 async function saveData(closing){
   if(saving)return;
+  if(DEVV){toast("👁️ โหมด DEV ดูอย่างเดียว — ไม่บันทึก","err");closePreview();return;}   // ไม่ส่ง ไม่เข้าคิวออฟไลน์ ไม่เริ่มรอบใหม่
   if(!$("date").value||!$("yard").value){toast("กรอกวันที่และเลือกลานก่อน","err");return;}
   if(!apiReady()){toast("ยังไม่ได้ตั้งค่า SCRIPT_URL","err");return;}
   saving=true;
@@ -1190,6 +1208,14 @@ function applyUrlParams(){
     // ผู้บันทึกเว้นว่างให้กรอกเอง (ไม่เติมชื่อลาน)
   }
   if(uid){ window.__ssbUid=uid; }   // เก็บไว้เผื่ออ้างอิง + ส่งไปกับ payload
+  if(DEVV){
+    window.__ssbUid=DEVV.uid;
+    const b=document.createElement("div");
+    b.style.cssText="position:sticky;top:0;z-index:60;background:#b42318;color:#fff;font:700 12.5px/1.35 Sarabun,sans-serif;padding:7px 12px;text-align:center";
+    b.textContent="👁️ โหมด DEV — ดูจอลานเท"+(name?" "+decodeURIComponent(name):"")+" · ดูอย่างเดียว กดบันทึก/ปิดยอดไม่ได้";
+    document.body.prepend(b);
+    if(DEVV.clear && !$("isClear").checked){ $("isClear").checked=true; onClearToggle(); }   // ✂️ ตัดลาน = เปิดแผงล้างลาน/ปิดยอด
+  }
   recalc();
 }
 

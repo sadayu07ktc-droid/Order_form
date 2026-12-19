@@ -486,6 +486,7 @@ function goToPalmDaily(){
   if (U.userId) q.set('uid', U.userId);
   const nm = U.gardenName || U.name || '';
   if (nm) q.set('name', nm);
+  if (DEVV) q.set('asUser', DEVV.uid);   // 👁️ 19 ธ.ค. จอ DEV → หน้าบันทึกลานต้องดูอย่างเดียวต่อ (ไม่หลุดเป็นโหมดบันทึกจริง)
   window.location.href = PALM_DAILY_URL + (PALM_DAILY_URL.includes('?') ? '&' : '?') + q.toString();
 }
 function goBackToDashboard(){
